@@ -9,7 +9,7 @@ use bevy_ecs::{
 /// An effect applied to a sample player.
 ///
 /// This targets the [`SampleEffects`] component.
-#[derive(Debug, Component)]
+#[derive(Debug, Component, FromTemplate, Clone)]
 #[relationship(relationship_target = SampleEffects)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct EffectOf(pub Entity);
@@ -108,7 +108,7 @@ pub struct EffectOf(pub Entity);
 /// When a sample is queued in a particular pool, the fully-connected
 /// nodes on the selected sampler start tracking the entities in the
 /// sample's [`SampleEffects`].
-#[derive(Debug, Component)]
+#[derive(Debug, Component, Clone, Default)]
 #[relationship_target(relationship = EffectOf, linked_spawn)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct SampleEffects(OrderedEntitySet);

@@ -1,6 +1,6 @@
 use std::iter::Copied;
-
 use bevy_ecs::{
+    template::FromTemplate,
     entity::{Entity, EntityMapper, EntitySetIterator, MapEntities},
     relationship::RelationshipSourceCollection,
 };
@@ -9,7 +9,7 @@ use bevy_ecs::{
 ///
 /// This type guarantees that all elements are unique while
 /// maintaining insertion ordering.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::TypePath))]
 pub struct OrderedEntitySet(Vec<Entity>);
 

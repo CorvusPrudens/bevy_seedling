@@ -4,6 +4,7 @@ use bevy::{log::LogPlugin, prelude::*};
 use bevy_seedling::{node::AudioState, prelude::*};
 use bevy_time::common_conditions::on_timer;
 use std::time::Duration;
+use bevy_scene::ScenePlugin;
 
 fn main() {
     App::new()
@@ -11,6 +12,7 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(Startup, startup)
@@ -22,9 +24,13 @@ fn main() {
         .run();
 }
 
-fn startup(main: Single<Entity, With<MainBus>>, server: Res<AssetServer>, mut commands: Commands) {
+fn startup(main: Single<Entity, With<MainBus>>, mut commands: Commands) {
     // This sample has lots of silence, so it'll be a good demonstration.
-    commands.spawn(SamplePlayer::new(server.load("divine_comedy.ogg")));
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "divine_comedy.ogg"
+        }
+    });
 
     // Here, we add an offshoot from the main bus to this loudness node.
     // ┌──────────┐
@@ -57,8 +63,11 @@ fn on_complete(
     _: On<PlaybackCompletion>,
     mut loudness: Single<&mut LoudnessNode>,
     mut commands: Commands,
-    server: Res<AssetServer>,
 ) {
     loudness.reset.notify();
-    commands.spawn(SamplePlayer::new(server.load("divine_comedy.ogg")));
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "divine_comedy.ogg"
+        }
+    });
 }

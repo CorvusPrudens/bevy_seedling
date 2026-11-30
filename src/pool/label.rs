@@ -79,7 +79,7 @@ bevy_ecs::define_label!(
 ///         .connect(SoundEffectsBus);
 /// }
 /// ```
-#[derive(PoolLabel, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(PoolLabel, Debug, Clone, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct DefaultPool;
 

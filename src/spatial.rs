@@ -126,7 +126,7 @@ impl Default for DefaultSpatialScale {
 /// Multiple listeners are supported. `bevy_seedling` will
 /// simply select the closest listener for distance
 /// calculations.
-#[derive(Debug, Default, Component)]
+#[derive(Debug, Default, Component, Clone)]
 #[require(Transform)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct SpatialListener2D;
@@ -141,7 +141,7 @@ pub struct SpatialListener2D;
 /// Multiple listeners are supported. `bevy_seedling` will
 /// simply select the closest listener for distance
 /// calculations.
-#[derive(Debug, Default, Component)]
+#[derive(Debug, Default, Component, Clone)]
 #[require(Transform)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct SpatialListener3D;

@@ -8,6 +8,7 @@
 //! Unlike an HRTF, simulating ITD is very cheap.
 
 use bevy::{log::LogPlugin, prelude::*};
+use bevy_scene::ScenePlugin;
 use bevy_seedling::{nodes::itd::ItdNode, prelude::*};
 
 fn main() {
@@ -16,6 +17,7 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin,
             TransformPlugin,
             SeedlingPlugins,
         ))
@@ -24,17 +26,24 @@ fn main() {
         .run();
 }
 
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
+fn startup(mut commands: Commands) {
     // Here we spawn a sample player with a spatial effect,
     // making sure our sample player entity has a transform.
     //
     // This emitter will slowly circle the listener clockwise.
-    commands.spawn((
-        Spinner(0.0),
-        SamplePlayer::new(server.load("divine_comedy.ogg")).looping(),
-        Transform::default(),
-        sample_effects![SpatialBasicNode::default(), ItdNode::default()],
-    ));
+    commands.spawn_scene(bsn! {
+        Spinner(0.0)
+        SamplePlayer {
+            sample: "divine_comedy.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+        Transform
+        SampleEffects [
+            SpatialBasicNode
+            --
+            ItdNode
+        ]
+    });
 
     // Then, we'll spawn a simple listener.
     //
@@ -43,7 +52,7 @@ fn startup(server: Res<AssetServer>, mut commands: Commands) {
     commands.spawn(SpatialListener2D);
 }
 
-#[derive(Component)]
+#[derive(Component, Default, Clone)]
 struct Spinner(f32);
 
 fn spinner(mut spinners: Query<(&mut Spinner, &mut Transform), With<Spinner>>, time: Res<Time>) {

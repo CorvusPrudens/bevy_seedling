@@ -41,13 +41,13 @@ use super::{DiffTimestamp, events::AudioEvents};
 /// // SpatialBasicNode: (SpatialBasicNode, EffectOf, Followers)
 /// # }
 /// ```
-#[derive(Debug, Component)]
+#[derive(Debug, Component, Clone, FromTemplate)]
 #[relationship(relationship_target = Followers)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct FollowerOf(pub Entity);
 
 /// The relationship target for [`FollowerOf`].
-#[derive(Debug, Component)]
+#[derive(Debug, Component, Clone, FromTemplate)]
 #[relationship_target(relationship = FollowerOf)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct Followers(SmallVec<[Entity; 2]>);

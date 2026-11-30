@@ -10,6 +10,8 @@
 //! actively processing nodes you spawn.
 
 use bevy::{log::LogPlugin, prelude::*};
+use bevy_scene::ScenePlugin;
+use rand::seq::index::sample;
 use bevy_seedling::prelude::*;
 
 fn main() {
@@ -18,6 +20,7 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin,
             TransformPlugin,
             SeedlingPlugins,
         ))
@@ -26,20 +29,22 @@ fn main() {
         .run();
 }
 
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
+fn startup(mut commands: Commands) {
     // Here we spawn a sample player with the HRTF spatial effect,
     // making sure our sample player entity has a transform.
     //
     // This emitter will slowly circle the listener clockwise.
-    commands.spawn((
-        Spinner(0.0),
-        SamplePlayer::new(server.load("divine_comedy.ogg")).looping(),
-        sample_effects![HrtfNode::default()],
-        // We specifically initialize the transform here because we
-        // may otherwise hear a small pop. Our current HRTF is
-        // sensitive to sudden, large changes in position.
-        Transform::from_xyz(2.0, 0.0, 0.0),
-    ));
+    commands.spawn_scene(bsn! {
+        Spinner(0.0)
+        SamplePlayer {
+            sample: "divine_comedy.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+        SampleEffects [
+            HrtfNode
+        ]
+        Transform::from_xyz(2.0, 0.0, 0.0)
+    });
 
     // Then, we'll spawn a simple listener.
     //
@@ -48,7 +53,7 @@ fn startup(server: Res<AssetServer>, mut commands: Commands) {
     commands.spawn(SpatialListener3D);
 }
 
-#[derive(Component)]
+#[derive(Component, Default, Clone)]
 struct Spinner(f32);
 
 fn spinner(mut spinners: Query<(&mut Spinner, &mut Transform), With<Spinner>>, time: Res<Time>) {

@@ -2,6 +2,7 @@
 //! (and therefore pitch) during playback.
 
 use bevy::{log::LogPlugin, prelude::*};
+use bevy_scene::ScenePlugin;
 use bevy_seedling::prelude::*;
 
 fn main() {
@@ -10,15 +11,18 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(
             Startup,
-            |server: Res<AssetServer>, mut commands: Commands| {
-                commands.spawn(SamplePlayer {
-                    sample: server.load("selfless_courage.ogg"),
-                    volume: Volume::Decibels(-6.0),
-                    repeat_mode: RepeatMode::RepeatEndlessly,
+            |mut commands: Commands| {
+                commands.spawn_scene(bsn! {
+                    SamplePlayer {
+                        sample: "selfless_courage.ogg",
+                        volume: Volume::Decibels(-6.0),
+                        repeat_mode: RepeatMode::RepeatEndlessly,
+                    }
                 });
             },
         )

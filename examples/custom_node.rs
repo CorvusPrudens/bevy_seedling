@@ -2,6 +2,7 @@
 //! Firewheel node.
 
 use bevy::prelude::*;
+use bevy_scene::ScenePlugin;
 use bevy_seedling::firewheel::{
     channel_config::{ChannelConfig, NonZeroChannelCount},
     diff::{Diff, Patch},
@@ -20,6 +21,7 @@ fn main() {
             MinimalPlugins,
             bevy::log::LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         // All you need to do to register your node is call
@@ -37,7 +39,7 @@ fn main() {
 // `Patch` traits allows this struct to send
 // realtime-safe messages from the ECS to the
 // audio thread.
-#[derive(Diff, Patch, Debug, Clone, Component)]
+#[derive(Diff, Patch, Debug, Clone, Component, Default)]
 pub struct CustomVolumeNode {
     // The volume we'll apply during audio processing.
     pub volume: Volume,
@@ -136,14 +138,19 @@ impl AudioNodeProcessor for VolumeProcessor {
     }
 }
 
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
+fn startup(mut commands: Commands) {
     // Let's spawn a looping sample.
-    commands.spawn((
-        SamplePlayer::new(server.load("selfless_courage.ogg")).looping(),
-        sample_effects![CustomVolumeNode {
-            volume: Volume::Linear(1.0),
-        }],
-    ));
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "selfless_courage.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+        SampleEffects [
+            CustomVolumeNode {
+                volume: Volume::Linear(1.0),
+            }
+        ]
+    });
 }
 
 // Here we'll see how simply mutating the parameters

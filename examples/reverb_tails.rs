@@ -20,16 +20,16 @@ fn main() {
 
 fn startup(
     pool: Single<Entity, With<SamplerPool<DefaultPool>>>,
-    server: Res<AssetServer>,
     mut commands: Commands,
 ) {
     // set up the reverb
     let reverb = commands
-        .spawn(FreeverbNode {
+        .spawn_scene(bsn! {
+            FreeverbNode {
             room_size: 0.8,
             damping: 0.5,
             width: 0.8,
-            ..Default::default()
+        }
         })
         .id();
 
@@ -43,10 +43,14 @@ fn startup(
         .connect(reverb);
 
     // play some sound!
-    commands.spawn(
-        SamplePlayer::new(server.load("divine_comedy.ogg"))
-            .looping()
-            .with_volume(Volume::Decibels(-6.0)),
+    commands.spawn_scene(
+        bsn! {
+            SamplePlayer {
+                sample: "divine_comedy.ogg",
+                repeat_mode: RepeatMode::RepeatEndlessly,
+                volume: Volume::Decibels(-6.0),
+            }
+        }
     );
 }
 
@@ -77,65 +81,60 @@ fn adjust_room_size(keys: Res<ButtonInput<KeyCode>>, mut reverb: Single<&mut Fre
 }
 
 // UI code //
-#[derive(Component)]
+#[derive(Component, Default, Clone)]
 struct PlaybackItem;
 
-#[derive(Component)]
+#[derive(Component, Default, Clone)]
 struct RoomSizeItem;
 
 fn set_up_ui(mut commands: Commands) {
     commands.spawn(Camera2d);
 
-    commands.spawn((
-        BackgroundColor(Color::srgb(0.23, 0.23, 0.23)),
+    commands.spawn_scene(bsn! {
+        BackgroundColor(Color::srgb(0.23, 0.23, 0.23))
         Node {
-            width: Val::Percent(80.0),
-            height: Val::Percent(80.0),
+            width: percent(80.0),
+            height: percent(80.0),
             position_type: PositionType::Absolute,
             flex_direction: FlexDirection::Column,
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            row_gap: Val::Vh(8.0),
+            row_gap: vh(8.0),
             margin: UiRect::AUTO,
-            padding: UiRect::axes(Val::Px(50.0), Val::Px(50.0)),
-            border: UiRect::axes(Val::Px(2.0), Val::Px(2.0)),
-            border_radius: BorderRadius::all(Val::Px(25.0)),
-            ..default()
-        },
-        BorderColor::all(Color::srgb(0.9, 0.9, 0.9)),
-        children![
-            (
-                Text::new("Reverb Tails"),
-                TextFont {
-                    font_size: 32.0.into(),
-                    ..Default::default()
-                },
-            ),
-            (
-                Text::new(
-                    "Use the arrow keys to adjust the room size.\nUse the spacebar to toggle playback.\
-                    \nNotice how the reverb doesn't ring out when the playback is paused."
-                ),
-                TextLayout {
-                    justify: Justify::Center,
-                    ..Default::default()
-                }
-            ),
-            (
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    row_gap: Val::Vh(2.0),
-                    ..default()
-                },
-                children![
-                    (Text::new("Playback:"), PlaybackItem),
-                    (Text::new("Room Size:"), RoomSizeItem),
-                ]
+            padding: UiRect::axes(px(50.0), px(50.0)),
+            border: UiRect::axes(px(2.0), px(2.0)),
+            border_radius: BorderRadius::all(px(25.0)),
+        }
+        BorderColor::all(Color::srgb(0.9, 0.9, 0.9))
+        Children [
+            Text::new("Reverb Tails")
+            TextFont {
+                font_size: FontSize::Px(32.0),
+            }
+            --
+            Text::new(
+                "Use the arrow keys to adjust the room size.\nUse the spacebar to toggle playback.\
+                \nNotice how the reverb doesn't ring out when the playback is paused."
             )
-        ],
-    ));
+            TextLayout {
+                justify: Justify::Center,
+            }
+            --
+            Node {
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                row_gap: vh(2.0),
+            }
+            Children [
+                Text::new("Playback:")
+                PlaybackItem
+                --
+                Text::new("Room Size:")
+                RoomSizeItem
+            ]
+        ]
+    });
 }
 
 fn set_playback(

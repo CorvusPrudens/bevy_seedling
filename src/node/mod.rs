@@ -68,7 +68,7 @@ impl Plugin for NodePlugin {
 }
 
 /// Bypass an audio node.
-#[derive(Component, Clone, Debug)]
+#[derive(Component, Default, Clone, Debug)]
 pub struct AudioBypass;
 
 impl AudioBypass {

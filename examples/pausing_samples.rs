@@ -3,6 +3,7 @@
 use bevy::{log::LogPlugin, prelude::*, time::common_conditions::on_timer};
 use bevy_seedling::prelude::*;
 use std::time::Duration;
+use bevy_scene::ScenePlugin;
 
 fn main() {
     App::new()
@@ -10,6 +11,7 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(Startup, startup)
@@ -21,9 +23,19 @@ fn main() {
 }
 
 // Let's start playing a couple samples.
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
-    commands.spawn(SamplePlayer::new(server.load("caw.ogg")).looping());
-    commands.spawn(SamplePlayer::new(server.load("crow_ambience.ogg")).looping());
+fn startup(mut commands: Commands) {
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "caw.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+    });
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "crow_ambience.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+    });
 }
 
 fn toggle_playback(

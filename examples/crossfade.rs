@@ -5,6 +5,8 @@ use bevy::{app::ScheduleRunnerPlugin, log::LogPlugin, prelude::*};
 use bevy_seedling::prelude::*;
 use bevy_time::common_conditions::once_after_delay;
 use std::time::Duration;
+use bevy_scene::ScenePlugin;
+use rand::seq::index::sample;
 
 fn main() {
     App::new()
@@ -14,6 +16,7 @@ fn main() {
             MinimalPlugins.set(ScheduleRunnerPlugin::run_loop(Duration::from_millis(16))),
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(Startup, startup)
@@ -24,30 +27,34 @@ fn main() {
         .run();
 }
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct MusicA;
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct MusicB;
 
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
-    commands.spawn((
-        MusicPool, // spawned in the default configuration
-        MusicA,
-        SamplePlayer::new(server.load("selfless_courage.ogg")),
-    ));
+fn startup(mut commands: Commands) {
+    commands.spawn_scene(bsn! {
+        MusicPool // spawned in the default configuration
+        MusicA
+        SamplePlayer {
+            sample: "selfless_courage.ogg"
+        }
+    });
 
-    commands.spawn((
-        MusicPool,
-        MusicB,
-        SamplePlayer::new(server.load("midir-chip.ogg")).with_volume(Volume::Decibels(-6.0)),
-        // Each sampler in the music pool has a volume node.
-        // We'll initialize this one to zero.
-        sample_effects![VolumeNode {
-            volume: Volume::SILENT,
-            ..default()
-        },],
-    ));
+    commands.spawn_scene(bsn! {
+        MusicPool
+        MusicB
+        SamplePlayer {
+            sample: "midir-chip.ogg",
+            volume: Volume::Decibels(-6.0)
+        }
+        SampleEffects [
+            VolumeNode {
+                volume: Volume::SILENT
+            }
+        ]
+    });
 }
 
 fn crossfade(
