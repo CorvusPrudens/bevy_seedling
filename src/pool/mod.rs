@@ -256,13 +256,13 @@ impl Plugin for SamplePoolPlugin {
 /// │MainBus│
 /// └───────┘
 /// ```
-#[derive(Debug, Component)]
+#[derive(Debug, Component, Clone, Default)]
 #[component(immutable, on_insert = Self::on_insert_hook)]
 #[require(PoolMarker, SamplerConfig)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
-pub struct SamplerPool<T: PoolLabel + Component + Clone>(pub T);
+pub struct SamplerPool<T: PoolLabel + Component + Clone + Default>(pub T);
 
-impl<T: PoolLabel + Component + Clone> SamplerPool<T> {
+impl<T: PoolLabel + Component + Clone + Default> SamplerPool<T> {
     fn on_insert_hook(mut world: DeferredWorld, context: HookContext) {
         world.commands().queue(move |world: &mut World| {
             let id = match world.component_id::<T>() {
@@ -281,14 +281,14 @@ impl<T: PoolLabel + Component + Clone> SamplerPool<T> {
 }
 
 /// A simple marker to make it easy to distinguish pools in a type-erased way.
-#[derive(Component, Default)]
+#[derive(Component, Default, Clone)]
 struct PoolMarker;
 
-#[derive(Debug, Component)]
+#[derive(Debug, Component, FromTemplate)]
 #[relationship(relationship_target = PoolSamplers)]
 struct PoolSamplerOf(pub Entity);
 
-#[derive(Debug, Component)]
+#[derive(Debug, Component, FromTemplate)]
 #[relationship_target(relationship = PoolSamplerOf, linked_spawn)]
 struct PoolSamplers(Vec<Entity>);
 
@@ -296,7 +296,7 @@ struct PoolSamplers(Vec<Entity>);
 ///
 /// This resides in the [`SamplerNode`] entity, pointing to the
 /// [`SamplePlayer`] entity it has been allocated for.
-#[derive(Debug, Component)]
+#[derive(Debug, Component, FromTemplate)]
 #[relationship(relationship_target = Sampler)]
 #[component(on_remove = Self::on_remove_hook)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
@@ -319,7 +319,7 @@ impl SamplerOf {
 /// status using shared atomics. Depending on the audio sample rate,
 /// the number of frames in a processing block, and frequency at which
 /// this data is checked, you may notice jitter in the playhead.
-#[derive(Component)]
+#[derive(Component, Clone, FromTemplate)]
 #[relationship_target(relationship = SamplerOf)]
 #[component(on_insert = Self::on_insert_hook)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
@@ -436,7 +436,7 @@ impl Sampler {
 /// This helps us restore the state of every
 /// active sampler when the audio stream's sample
 /// rate changes.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct SamplerSnapshot {
     pub playhead: f64,
 }
@@ -495,7 +495,7 @@ fn apply_snapshots(
     }
 }
 
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 struct PoolShape(Vec<ComponentId>);
 
 fn fetch_effect_ids(
@@ -828,7 +828,7 @@ impl<T: PoolLabel + Component + Clone> PoolDespawn<T> {
     }
 }
 
-impl<T: PoolLabel + Component + Clone> Command for PoolDespawn<T> {
+impl<T: PoolLabel + Component + Clone + Default> Command for PoolDespawn<T> {
     type Out = ();
     fn apply(self, world: &mut World) {
         let mut roots = world.query_filtered::<(Entity, &PoolLabelContainer), (
@@ -860,11 +860,11 @@ pub trait PoolCommands {
     ///
     /// Despawning the terminal volume node recursively
     /// will produce the same effect.
-    fn despawn_pool<T: PoolLabel + Component + Clone>(&mut self, label: T);
+    fn despawn_pool<T: PoolLabel + Component + Clone + Default>(&mut self, label: T);
 }
 
 impl PoolCommands for Commands<'_, '_> {
-    fn despawn_pool<T: PoolLabel + Component + Clone>(&mut self, label: T) {
+    fn despawn_pool<T: PoolLabel + Component + Clone + Default>(&mut self, label: T) {
         self.queue(PoolDespawn::new(label));
     }
 }
@@ -882,7 +882,7 @@ mod test {
     use bevy_seedling_macros::PoolLabel;
     use firewheel::nodes::fast_filters::lowpass::FastLowpassNode;
 
-    #[derive(PoolLabel, Clone, Debug, PartialEq, Eq, Hash)]
+    #[derive(PoolLabel, Clone, Debug, PartialEq, Eq, Hash, Default)]
     struct TestPool;
 
     #[test]

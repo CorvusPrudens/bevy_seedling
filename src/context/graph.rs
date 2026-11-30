@@ -64,7 +64,7 @@ pub enum SeedlingStartupSystems {
 ///
 /// This pool is unused in all other configurations,
 /// so you can freely reuse it.
-#[derive(PoolLabel, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(PoolLabel, Debug, Clone, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct SpatialPool;
 
@@ -91,7 +91,7 @@ fn add_default_transforms(
 /// In [`AudioGraphTemplate::Game`], a sampler pool specifically
 /// for music is spawned. This pool is unused in all other configurations,
 /// so you can freely reuse it.
-#[derive(PoolLabel, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(PoolLabel, Debug, Clone, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "reflect", derive(bevy_reflect::Reflect))]
 pub struct MusicPool;
 

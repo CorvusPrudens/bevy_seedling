@@ -3,6 +3,7 @@
 use std::ops::Range;
 
 use bevy::{log::LogPlugin, prelude::*};
+use bevy_scene::ScenePlugin;
 use bevy_seedling::{pool::Sampler, prelude::*};
 
 fn main() {
@@ -11,15 +12,18 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(
             Startup,
-            |server: Res<AssetServer>, mut commands: Commands| {
-                commands.spawn((
-                    SamplePlayer::new(server.load("midir-chip.ogg")),
-                    LoopRegion(8.391..11.437),
-                ));
+            |mut commands: Commands| {
+                commands.spawn_scene(bsn! {
+                    SamplePlayer {
+                        sample: "midir-chip.ogg"
+                    }
+                    LoopRegion(8.391..11.437)
+                });
             },
         )
         .add_systems(Update, manage_loop_regions)
@@ -27,7 +31,7 @@ fn main() {
 }
 
 /// Schedules playhead events to create a looping region in a `SamplePlayer`.
-#[derive(Component)]
+#[derive(Component, Clone, Default)]
 #[require(LastPosition)]
 pub struct LoopRegion(pub Range<f64>);
 

@@ -10,6 +10,7 @@ use bevy_seedling::{
 };
 use bevy_time::common_conditions::once_after_delay;
 use std::time::Duration;
+use bevy_scene::ScenePlugin;
 
 fn main() {
     App::new()
@@ -17,6 +18,7 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(
@@ -33,7 +35,7 @@ fn main() {
         .run();
 }
 
-fn startup(server: Res<AssetServer>, time: Res<Time<Audio>>, mut commands: Commands) {
+fn startup(time: Res<Time<Audio>>, mut commands: Commands) {
     let mut events = AudioEvents::new(&time);
 
     let settings = PlaybackSettings::default();
@@ -52,15 +54,17 @@ fn startup(server: Res<AssetServer>, time: Res<Time<Audio>>, mut commands: Comma
         &mut events,
     );
 
-    commands.spawn((
-        events,
-        settings,
-        SamplePlayer::new(server.load("midir-chip.ogg")).with_volume(Volume::Decibels(-8.0)),
-        sample_effects![fade_in(2.5, &time)],
-        // This timestamp accounts for any initial delay in playback,
-        // including from asset loading and pool voice acquisition.
-        DiffTimestamp::new(&time),
-    ));
+    let sample_effects = sample_effects![fade_in(2.5, &time)];
+    let diff_timestamp = DiffTimestamp::new(&time);
+
+    commands.spawn_scene(bsn! {
+        ~settings
+        SamplePlayer {
+            sample: "midir-chip.ogg",
+            volume: Volume::Decibels(-8.0)
+        }
+        ~diff_timestamp
+    }).insert((events, sample_effects));
 }
 
 // Here's how you might build a composable fade in function.

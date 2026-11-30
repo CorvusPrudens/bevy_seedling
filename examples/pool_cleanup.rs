@@ -4,6 +4,8 @@
 use bevy::{log::LogPlugin, prelude::*, time::common_conditions::on_timer};
 use bevy_seedling::prelude::*;
 use std::time::Duration;
+use bevy_scene::ScenePlugin;
+use bevy_seedling::prelude::RepeatMode;
 
 fn main() {
     App::new()
@@ -11,6 +13,7 @@ fn main() {
             MinimalPlugins,
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(Startup, startup)
@@ -18,18 +21,23 @@ fn main() {
         .run();
 }
 
-#[derive(PoolLabel, PartialEq, Eq, Debug, Hash, Clone)]
+#[derive(PoolLabel, PartialEq, Eq, Debug, Hash, Clone, Default)]
 struct AmbiencePool;
 
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
+fn startup(mut commands: Commands) {
     // Here we spawn our custom ambience pool.
-    commands.spawn(SamplerPool(AmbiencePool));
+    commands.spawn_scene(bsn! {
+        SamplerPool::<AmbiencePool>
+    });
 
     // And we start playing our sample in the pool.
-    commands.spawn((
-        AmbiencePool,
-        SamplePlayer::new(server.load("crow_ambience.ogg")).looping(),
-    ));
+    commands.spawn_scene(bsn! {
+        AmbiencePool
+        SamplePlayer {
+            sample: "crow_ambience.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+    });
 }
 
 fn remove_pool(mut commands: Commands) {

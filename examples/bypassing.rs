@@ -14,7 +14,6 @@ fn main() {
 /// Here we route the input node, `AudioGraphInput`, to the `MainBus`.
 fn route_input(
     input: Single<Entity, With<SamplerPool<DefaultPool>>>,
-    server: Res<AssetServer>,
     mut commands: Commands,
 ) {
     commands
@@ -29,7 +28,11 @@ fn route_input(
         })
         .connect(MainBus);
 
-    commands.spawn(SamplePlayer::new(server.load("divine_comedy.ogg")));
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "divine_comedy.ogg"
+        }
+    });
 }
 
 fn bypass(

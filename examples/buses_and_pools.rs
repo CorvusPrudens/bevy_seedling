@@ -4,11 +4,12 @@
 use bevy::{app::ScheduleRunnerPlugin, log::LogPlugin, prelude::*};
 use bevy_seedling::prelude::*;
 use std::time::Duration;
+use bevy_scene::ScenePlugin;
 
-#[derive(NodeLabel, PartialEq, Eq, Debug, Hash, Clone)]
+#[derive(NodeLabel, PartialEq, Eq, Debug, Hash, Clone, Default)]
 struct EffectsBus;
 
-#[derive(PoolLabel, PartialEq, Eq, Debug, Hash, Clone)]
+#[derive(PoolLabel, PartialEq, Eq, Debug, Hash, Clone, Default)]
 struct EffectsPool;
 
 fn main() {
@@ -19,6 +20,7 @@ fn main() {
             MinimalPlugins.set(ScheduleRunnerPlugin::run_loop(Duration::from_millis(16))),
             LogPlugin::default(),
             AssetPlugin::default(),
+            ScenePlugin::default(),
             SeedlingPlugins,
         ))
         .add_systems(Startup, startup)
@@ -34,7 +36,7 @@ fn main() {
         .run();
 }
 
-fn startup(server: Res<AssetServer>, mut commands: Commands) {
+fn startup(mut commands: Commands) {
     // Here we create a volume node that acts as the entry to
     // our effects bus.
     //
@@ -42,20 +44,28 @@ fn startup(server: Res<AssetServer>, mut commands: Commands) {
     // can use this type to connect to this node anywhere in
     // the code.
     commands
-        .spawn((VolumeNode::default(), EffectsBus))
+        .spawn_scene(bsn! {
+            VolumeNode
+            EffectsBus
+        })
         // Any arbitrary effects chain can go here, but
         // let's just insert a reverb, a low-pass filter, and finally a limiter.
         .chain_node(FastLowpassNode::<2>::default())
         .chain_node(FreeverbNode::default());
 
     // Let's create a new sample player pool and route it to our effects bus.
-    commands.spawn(SamplerPool(EffectsPool)).connect(EffectsBus);
+    commands.spawn_scene(bsn! {
+        ~SamplerPool<EffectsPool>
+    }).connect(EffectsBus);
 
     // Finally, let's play a sample through the chain.
-    commands.spawn((
-        SamplePlayer::new(server.load("caw.ogg")).looping(),
-        EffectsPool,
-    ));
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "caw.ogg",
+            repeat_mode: RepeatMode::RepeatEndlessly
+        }
+        EffectsPool
+    });
 
     // Once these connections are synchronized with the audio graph,
     // it will look like:

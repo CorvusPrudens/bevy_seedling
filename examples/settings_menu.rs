@@ -45,62 +45,62 @@ fn setup(mut master: Single<&mut VolumeNode, With<MainBus>>, mut commands: Comma
 
     commands.spawn(Camera2d);
 
-    commands.spawn((
-        BackgroundColor(Color::srgb(0.23, 0.23, 0.23)),
+    commands.spawn_scene(bsn! {
+        BackgroundColor(Color::srgb(0.23, 0.23, 0.23))
         Node {
-            width: Val::Percent(80.0),
-            height: Val::Percent(80.0),
+            width: percent(80.0),
+            height: percent(80.0),
             position_type: PositionType::Absolute,
             flex_direction: FlexDirection::Column,
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
-            row_gap: Val::Vh(8.0),
+            row_gap: vh(8.0),
             margin: UiRect::AUTO,
-            padding: UiRect::axes(Val::Px(50.0), Val::Px(50.0)),
-            border: UiRect::axes(Val::Px(2.0), Val::Px(2.0)),
-            border_radius: BorderRadius::all(Val::Px(25.0)),
-            ..default()
-        },
-        BorderColor::all(Color::srgb(0.9, 0.9, 0.9)),
-        children![
-            text((
-                Text::new("Sound Settings"),
-                TextFont {
-                    font_size: 32.0.into(),
-                    ..Default::default()
-                },
-            )),
-            core_grid(),
-            play_buttons(),
-        ],
-    ));
+            padding: UiRect::axes(px(50.0), px(50.0)),
+            border: UiRect::axes(px(2.0), px(2.0)),
+            border_radius: BorderRadius::all(px(25.0)),
+        }
+        BorderColor::all(Color::srgb(0.9, 0.9, 0.9))
+        Children [
+            Text::new("Sound Settings")
+            TextFont {
+                font_size: FontSize::Px(32.0),
+            }
+            --
+            @core_grid()
+            --
+            @play_buttons()
+        ]
+    });
 }
 
 fn play_music(
     _: On<Activate>,
     playing: Query<(), (With<MusicPool>, With<SamplePlayer>)>,
     mut commands: Commands,
-    server: Res<AssetServer>,
 ) {
     // We'll only play music if it's not already playing.
     if playing.iter().len() > 0 {
         return;
     }
 
-    let source = server.load("selfless_courage.ogg");
-    commands.spawn((
-        // Including the `MusicPool` marker queues this sample in the `MusicPool`.
-        MusicPool,
-        SamplePlayer::new(source).with_volume(Volume::Decibels(-6.0)),
-    ));
+    commands.spawn_scene(bsn! {
+        MusicPool
+        SamplePlayer {
+            sample: "selfless_courage.ogg",
+            volume: Volume::Decibels(-6.0)
+        }
+    });
 }
 
-fn play_sfx(_: On<Activate>, mut commands: Commands, server: Res<AssetServer>) {
-    let source = server.load("caw.ogg");
-
+fn play_sfx(_: On<Activate>, mut commands: Commands) {
     // The default pool is routed to the `SoundEffectsBus`, so we don't
     // need to include any special markers for sound effects.
-    commands.spawn(SamplePlayer::new(source));
+    commands.spawn_scene(bsn! {
+        SamplePlayer {
+            sample: "caw.ogg",
+        }
+    });
 }
 
 //  ============================ Control Knob Observers ============================ //
@@ -179,151 +179,176 @@ fn update_sfx_volume_label(
 
 //  ============================ UI Code ============================ //
 
-fn core_grid() -> impl Bundle {
-    (
-        Name::new("Sound Grid"),
+fn core_grid() -> impl Scene {
+    bsn! {
+        Name::new("Sound Grid")
         Node {
             row_gap: Val::Px(10.0),
             column_gap: Val::Px(30.0),
             display: Display::Grid,
             width: Val::Percent(100.0),
-            grid_template_columns: RepeatedGridTrack::percent(2, 50.0),
-            ..default()
-        },
-        children![
-            text(Text::new("Master")),
-            master_volume(),
-            text(Text::new("Music")),
-            music_volume(),
-            text(Text::new("Sfx")),
-            sfx_volume(),
-        ],
-    )
+            grid_template_columns: RepeatedGridTrack::percent::<RepeatedGridTrack>(2, 50.0)
+        }
+        Children [
+            @text()
+            Children [
+                Text::new("Master")
+                TextColor(Color::srgb(0.1, 0.1, 0.1))
+            ]
+            --
+            @master_volume()
+            --
+            @text()
+            Children [
+                Text::new("Music")
+                TextColor(Color::srgb(0.1, 0.1, 0.1))
+            ]
+            --
+            @music_volume()
+            --
+            @text()
+            Children [
+                Text::new("Sfx")
+                TextColor(Color::srgb(0.1, 0.1, 0.1))
+            ]
+            --
+            @sfx_volume()
+        ]
+    }
 }
 
-fn play_buttons() -> impl Bundle {
-    (
+fn play_buttons() -> impl Scene {
+    bsn! {
         Node {
             justify_content: JustifyContent::SpaceAround,
             width: Val::Percent(100.0),
-            ..Default::default()
-        },
-        children![btn("Play Music", play_music), btn("Play Sfx", play_sfx),],
-    )
+        }
+        Children [
+            @btn("Play Music")
+            on(play_music)
+            --
+            @btn("Play Sfx")
+            on(play_sfx)
+        ]
+    }
 }
 
-fn master_volume() -> impl Bundle {
-    (
-        knobs_container(),
-        children![
-            btn("-", lower_master),
-            knob_label(MasterVolumeLabel),
-            btn("+", raise_master),
-        ],
-    )
+fn master_volume() -> impl Scene {
+    bsn! {
+        @knobs_container()
+        Children [
+            @btn("-")
+            on(lower_master)
+            --
+            @knob_label::<MasterVolumeLabel>()
+            --
+            @btn("+")
+            on(raise_master)
+        ]
+    }
 }
 
-#[derive(Component, Reflect)]
+#[derive(Component, Reflect, Default, Clone)]
 #[reflect(Component)]
 struct MasterVolumeLabel;
 
-fn music_volume() -> impl Bundle {
-    (
-        knobs_container(),
-        children![
-            btn("-", lower_music),
-            knob_label(MusicVolumeLabel),
-            btn("+", raise_music),
-        ],
-    )
+fn music_volume() -> impl Scene {
+    bsn! {
+        @knobs_container()
+        Children [
+            @btn("-")
+            on(lower_music)
+            --
+            @knob_label::<MusicVolumeLabel>()
+            --
+            @btn("+")
+            on(raise_music)
+        ]
+    }
 }
 
-#[derive(Component, Reflect)]
+#[derive(Component, Reflect, Default, Clone)]
 #[reflect(Component)]
 struct MusicVolumeLabel;
 
-fn sfx_volume() -> impl Bundle {
-    (
-        knobs_container(),
-        children![
-            btn("-", lower_sfx),
-            knob_label(SfxVolumeLabel),
-            btn("+", raise_sfx),
-        ],
-    )
+fn sfx_volume() -> impl Scene {
+    bsn! {
+        @knobs_container()
+        Children [
+            @btn("-")
+            on(lower_sfx)
+            --
+            @knob_label::<SfxVolumeLabel>()
+            --
+            @btn("+")
+            on(raise_sfx)
+        ]
+    }
 }
 
-#[derive(Component, Reflect)]
+#[derive(Component, Reflect, Default, Clone)]
 #[reflect(Component)]
 struct SfxVolumeLabel;
 
-pub fn btn<E, M, I>(t: impl Into<String>, action: I) -> impl Bundle
-where
-    E: EntityEvent,
-    I: IntoObserverSystem<E, M>,
-{
-    let action = IntoObserverSystem::into_system(action);
-    let t: String = t.into();
+pub fn btn(t: impl Into<String>) -> impl Scene
 
-    (
-        Name::new("Button"),
-        Node::default(),
-        Children::spawn(SpawnWith(move |parent: &mut ChildSpawner| {
-            parent
-                .spawn((
-                    Button,
-                    Hovered::default(),
-                    BorderColor::all(Color::WHITE),
-                    text(Text(t)),
-                ))
-                .observe(action);
-        })),
-    )
+{
+    bsn! {
+        Name::new("Button")
+        Button
+        Hovered
+        BorderColor::all(Color::WHITE)
+        @text()
+        Children [
+            Text(t)
+            TextColor(Color::srgb(0.1, 0.1, 0.1))
+        ]
+    }
 }
 
-pub fn text(text: impl Bundle) -> impl Bundle {
-    (
+pub fn text() -> impl Scene {
+    bsn! {
         Node {
             padding: UiRect::axes(Val::Px(10.0), Val::Px(10.0)),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
             border_radius: BorderRadius::all(Val::Percent(10.0)),
-            ..Default::default()
-        },
-        BackgroundColor(Color::srgb(0.9, 0.9, 0.9)),
-        children![(text, TextColor(Color::srgb(0.1, 0.1, 0.1)))],
-    )
-}
-
-fn knobs_container() -> impl Bundle {
-    Node {
-        justify_self: JustifySelf::Center,
-        align_content: AlignContent::SpaceEvenly,
-        min_width: Val::Px(100.0),
-        ..Default::default()
+        }
+        BackgroundColor(Color::srgb(0.9, 0.9, 0.9))
     }
 }
 
-fn knob_label(label: impl Component) -> impl Bundle {
-    (
+fn knobs_container() -> impl Scene {
+    bsn! {
+        Node {
+            justify_self: JustifySelf::Center,
+            align_content: AlignContent::SpaceEvenly,
+            min_width: Val::Px(100.0),
+        }
+    }
+}
+
+fn knob_label<T: Component + Clone + Default + Unpin>() -> impl Scene {
+    bsn! {
         Node {
             padding: UiRect::horizontal(Val::Px(10.0)),
             justify_content: JustifyContent::Center,
-            ..Default::default()
-        },
-        children![text((
-            Text::new(""),
-            Node {
-                min_width: Val::Px(75.0),
-                ..Default::default()
-            },
-            TextLayout {
-                justify: Justify::Center,
-                ..Default::default()
-            },
-            label
-        ))],
-    )
+        }
+        Children [
+            @text()
+            Children [
+                Text::new("")
+                Node {
+                    min_width: Val::Px(75.0),
+                }
+                TextLayout {
+                    justify: Justify::Center,
+                }
+                T
+                TextColor(Color::srgb(0.1, 0.1, 0.1))
+            ]
+        ]
+    }
 }
 
 const NORMAL_BUTTON: Color = Color::srgb(0.9, 0.9, 0.9);

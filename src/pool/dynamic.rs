@@ -75,7 +75,7 @@ impl Plugin for DynamicPlugin {
 pub struct DynamicBus;
 
 /// A label reserved for dynamic pools.
-#[derive(PoolLabel, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(PoolLabel, Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 struct DynamicPoolLabel(usize);
 
 struct RegistryEntry {
